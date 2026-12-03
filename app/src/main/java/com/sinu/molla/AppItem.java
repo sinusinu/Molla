@@ -144,6 +144,7 @@ public class AppItem {
             List<ResolveInfo> allApps = pm.queryIntentActivities(i, 0);
             for(ResolveInfo ri : allApps) {
                 if (ri.activityInfo.packageName.equals(myPackageName)) continue;
+                if (ri.activityInfo.packageName.equals("com.android.traceur")) continue;
                 Intent intentForThisActivity = new Intent();
                 intentForThisActivity.setClassName(ri.activityInfo.applicationInfo.packageName, ri.activityInfo.name);
                 intentForThisActivity.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
@@ -169,6 +170,7 @@ public class AppItem {
             List<ResolveInfo> allApps = pm.queryIntentActivities(i, 0);
             for(ResolveInfo ri : allApps) {
                 if (ri.activityInfo.packageName.equals(myPackageName)) continue;
+                if (ri.activityInfo.packageName.equals("com.android.traceur")) continue;
                 Intent intentForThisActivity = new Intent();
                 intentForThisActivity.setClassName(ri.activityInfo.applicationInfo.packageName, ri.activityInfo.name);
                 intentForThisActivity.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
