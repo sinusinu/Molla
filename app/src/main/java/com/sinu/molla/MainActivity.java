@@ -80,6 +80,7 @@ public class MainActivity extends AppCompatActivity {
     ConnectivityManager cm;
     WifiManager wm;
     BluetoothManager bt;
+    String lastNetworkType;
 
     public boolean isFavListUpdateReserved = true;
 
@@ -338,12 +339,14 @@ public class MainActivity extends AppCompatActivity {
 
             NetworkInfo ni = cm.getActiveNetworkInfo();
             if (ni == null || !ni.isConnected()) {
+                lastNetworkType = null;
                 binding.ivMainConnIcon.setVisibility(View.GONE);
             } else {
                 binding.ivMainConnIcon.setVisibility(View.VISIBLE);
                 switch (ni.getType()) {
                     case ConnectivityManager.TYPE_WIFI:
                         // assuming wm is non-null; devices without wifi won't reach here, right?
+                        lastNetworkType = "wifi";
                         WifiInfo info = wm.getConnectionInfo();
                         int level = WifiManager.calculateSignalLevel(info.getRssi(), 3);
                         switch (level) {
@@ -357,11 +360,13 @@ public class MainActivity extends AppCompatActivity {
                                 binding.ivMainConnIcon.setImageDrawable(AppCompatResources.getDrawable(this, R.drawable.ic_conn_wifi_verylow));
                                 break;
                         }
-                         break;
+                        break;
                     case ConnectivityManager.TYPE_MOBILE:
+                        lastNetworkType = "mobile";
                         binding.ivMainConnIcon.setImageDrawable(AppCompatResources.getDrawable(this, R.drawable.ic_conn_cellular_data));
                         break;
                     default:
+                        lastNetworkType = "eth";
                         binding.ivMainConnIcon.setImageDrawable(AppCompatResources.getDrawable(this, R.drawable.ic_conn_ethernet));
                         break;
                 }
@@ -382,13 +387,44 @@ public class MainActivity extends AppCompatActivity {
             boolean showBat = pref.getBoolean("indicator_show_bat", true);
             boolean showTime = pref.getBoolean("indicator_show_time", true);
 
-            if (!showBt) binding.ivMainBtIcon.setVisibility(View.GONE);
-            if (!showNet) binding.ivMainConnIcon.setVisibility(View.GONE);
-            if (!showBat) { binding.ivMainBatIcon.setVisibility(View.GONE); binding.tvMainBatPercentage.setVisibility(View.GONE); }
-            if (!showTime) binding.tvMainTime.setVisibility(View.GONE);
+            binding.ivMainBtIcon.setVisibility(showBt ? View.VISIBLE : View.GONE);
+            binding.ivMainConnIcon.setVisibility(showNet ? View.VISIBLE : View.GONE);
+            binding.llMainBat.setVisibility(showBat ? View.VISIBLE : View.GONE);
+            binding.tvMainTime.setVisibility(showTime ? View.VISIBLE : View.GONE);
+
+            // set nextFocus* to prevent L/R movement escaping indicators
+            if (showBt) {
+                binding.ivMainBtIcon.setNextFocusLeftId(R.id.iv_main_bt_icon);
+                binding.ivMainBtIcon.setNextFocusRightId((!showNet && !showBat && !showTime) ? R.id.iv_main_bt_icon : View.NO_ID);
+            }
+            if (showNet) {
+                binding.ivMainConnIcon.setNextFocusLeftId((!showBt) ? R.id.iv_main_conn_icon : View.NO_ID);
+                binding.ivMainConnIcon.setNextFocusRightId((!showBat && !showTime) ? R.id.iv_main_conn_icon : View.NO_ID);
+            }
+            if (showBat) {
+                binding.llMainBat.setNextFocusLeftId((!showBt && !showNet) ? R.id.ll_main_bat : View.NO_ID);
+                binding.llMainBat.setNextFocusRightId((!showTime) ? R.id.ll_main_bat : View.NO_ID);
+            }
+            if (showTime) {
+                binding.tvMainTime.setNextFocusLeftId((!showBt && !showNet && !showBat) ? R.id.tv_main_time : View.NO_ID);
+                binding.tvMainTime.setNextFocusRightId(R.id.tv_main_time);
+            }
 
             h.postDelayed(rUpdateStatus, 2000);
         };
+
+        binding.ivMainBtIcon.setOnClickListener((v) -> {
+            try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (Exception ignored) {}
+        });
+        binding.ivMainConnIcon.setOnClickListener((v) -> {
+            try { startActivity(new Intent("wifi".equals(lastNetworkType) ? Settings.ACTION_WIFI_SETTINGS : Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) {}
+        });
+        binding.llMainBat.setOnClickListener((v) -> {
+            try { startActivity(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); } catch (Exception ignored) {}
+        });
+        binding.tvMainTime.setOnClickListener((v) -> {
+            try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {}
+        });
 
         rCountdownAutoLaunch = () -> {
             if (!isWaitingForAutoLaunch) return;
@@ -591,6 +627,16 @@ public class MainActivity extends AppCompatActivity {
             binding.lvMainAll.setVisibility(View.VISIBLE);
             binding.lvMainSettings.setVisibility(View.VISIBLE);
         }
+
+        boolean shouldIndicatorBeFocusable = pref.getInt("prevent_indicator_focus", 0) == 0;
+        binding.ivMainBtIcon.setClickable(shouldIndicatorBeFocusable);
+        binding.ivMainBtIcon.setFocusable(shouldIndicatorBeFocusable);
+        binding.ivMainConnIcon.setClickable(shouldIndicatorBeFocusable);
+        binding.ivMainConnIcon.setFocusable(shouldIndicatorBeFocusable);
+        binding.llMainBat.setClickable(shouldIndicatorBeFocusable);
+        binding.llMainBat.setFocusable(shouldIndicatorBeFocusable);
+        binding.tvMainTime.setClickable(shouldIndicatorBeFocusable);
+        binding.tvMainTime.setFocusable(shouldIndicatorBeFocusable);
 
         // check if device rebooted (normal)
         if (pref.getInt("autolaunch_alt_detect", 0) == 0) {

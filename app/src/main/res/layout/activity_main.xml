@@ -187,42 +187,62 @@
 
                 <ImageView
                     android:id="@+id/iv_main_bt_icon"
-                    android:layout_width="@dimen/_16sdp"
-                    android:layout_height="@dimen/_16sdp"
+                    android:layout_width="@dimen/_22sdp"
+                    android:layout_height="@dimen/_22sdp"
                     android:layout_weight="1"
+                    android:background="@drawable/focus_highlight"
+                    android:padding="@dimen/_3sdp"
                     android:visibility="visible"
                     app:srcCompat="@drawable/ic_bluetooth" />
 
                 <ImageView
                     android:id="@+id/iv_main_conn_icon"
-                    android:layout_width="@dimen/_16sdp"
-                    android:layout_height="@dimen/_16sdp"
-                    android:layout_marginStart="@dimen/_10sdp"
+                    android:layout_width="@dimen/_22sdp"
+                    android:layout_height="@dimen/_22sdp"
                     android:layout_weight="1"
+                    android:background="@drawable/focus_highlight"
+                    android:padding="@dimen/_3sdp"
+                    android:layout_marginStart="@dimen/_4sdp"
                     app:srcCompat="@drawable/ic_conn_ethernet" />
 
-                <ImageView
-                    android:id="@+id/iv_main_bat_icon"
-                    android:layout_width="@dimen/_16sdp"
-                    android:layout_height="@dimen/_16sdp"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    app:srcCompat="@drawable/ic_battery_charging" />
-
-                <TextView
-                    android:id="@+id/tv_main_bat_percentage"
+                <LinearLayout
+                    android:id="@+id/ll_main_bat"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/focus_highlight"
                     android:gravity="center_vertical"
-                    android:text="@string/main_placeholder_bat"
-                    android:textSize="@dimen/_12sdp" />
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/iv_main_bat_icon"
+                        android:layout_width="@dimen/_22sdp"
+                        android:layout_height="@dimen/_22sdp"
+                        android:padding="@dimen/_3sdp"
+                        app:srcCompat="@drawable/ic_battery_charging" />
+
+                    <TextView
+                        android:id="@+id/tv_main_bat_percentage"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:paddingEnd="@dimen/_5sdp"
+                        android:text="@string/main_placeholder_bat"
+                        android:textSize="@dimen/_12sdp"
+                        tools:ignore="RtlSymmetry" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tv_main_time"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_gravity="center_horizontal|center_vertical"
-                    android:layout_marginStart="@dimen/_10sdp"
+                    android:layout_marginStart="@dimen/_2sdp"
+                    android:paddingStart="@dimen/_3sdp"
+                    android:paddingEnd="@dimen/_3sdp"
                     android:gravity="center_vertical"
+                    android:background="@drawable/focus_highlight"
                     android:text="@string/main_placeholder_time"
                     android:textSize="@dimen/_12sdp" />
             </LinearLayout>

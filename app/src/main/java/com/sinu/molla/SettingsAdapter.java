@@ -98,6 +98,11 @@ public class SettingsAdapter extends RecyclerView.Adapter<SettingsAdapter.ViewHo
                         MollaSetting.TYPE_CHECKBOX, "hold_settings_opens_system_settings", true
                 ),
                 new MollaSetting(
+                        context.getString(R.string.settings_prevent_indicator_focus_title),
+                        context.getString(R.string.settings_prevent_indicator_focus_desc),
+                        MollaSetting.TYPE_CHECKBOX, "prevent_indicator_focus", false
+                ),
+                new MollaSetting(
                         context.getString(R.string.settings_category_autolaunch),
                         null,
                         MollaSetting.TYPE_CATEGORY, null, false
