@@ -232,22 +232,6 @@ public class MainActivity extends AppCompatActivity {
         binding.lvMainSettings.setOnFocusChangeListener((view, hasFocus) -> {
             binding.lvMainSettings.startAnimation(hasFocus ? animScaleUp : animScaleDown);
         });
-        if (holdSettingsOpensSystemSettings) {
-            binding.lvMainSettings.setOnLongClickListener((view) -> {
-                // keep parity with how SettingsActivity does
-                try {
-                    Intent settingsIntent = new Intent(Settings.ACTION_SETTINGS);
-                    startActivity(settingsIntent);
-                } catch (ActivityNotFoundException e) {
-                    Toast.makeText(this, getString(R.string.settings_error_settings_no_activity), Toast.LENGTH_LONG).show();
-                } catch (SecurityException e) {
-                    Toast.makeText(this, getString(R.string.settings_error_settings_security_error), Toast.LENGTH_LONG).show();
-                }
-                return true;
-            });
-        } else {
-            binding.lvMainSettings.setOnLongClickListener(null);
-        }
 
         // setup system bars (hide/show on onResume)
         WindowInsetsControllerCompat windowInsetsController = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
