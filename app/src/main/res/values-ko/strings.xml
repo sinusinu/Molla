@@ -154,8 +154,15 @@
 
     <string name="dialog_app_details_icon">앱 아이콘</string>
     <string name="dialog_app_details_open">열기</string>
+    <string name="dialog_app_details_edit_banner">배너 변경</string>
+    <string name="dialog_app_details_edit_custom_shortcut">편집</string>
     <string name="dialog_app_details_app_info">앱 정보</string>
     <string name="dialog_app_details_uninstall">제거</string>
+
+    <string name="dialog_banner_picker_title">%s의 커스텀 배너</string>
+    <string name="dialog_banner_picker_from_image">이미지 선택</string>
+    <string name="dialog_banner_picker_unset">사용 안 함</string>
+    <string name="dialog_banner_picker_error_invalid_banner">이미지를 불러오지 못했습니다!</string>
 
     <string name="common_ok">확인</string>
     <string name="common_cancel">취소</string>

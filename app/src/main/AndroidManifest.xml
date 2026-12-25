@@ -69,7 +69,12 @@
         <activity
             android:name=".ManageCustomShortcutsActivity"
             android:exported="false"
-            android:launchMode="singleTask"/>
+            android:launchMode="singleTask" />
+        <activity
+            android:name=".BannerPickerActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Molla.Dialog" />
         <activity
             android:name=".MainActivity"
             android:clearTaskOnLaunch="true"

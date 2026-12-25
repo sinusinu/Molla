@@ -46,7 +46,7 @@ public class ManageCustomShortcutsActivity extends AppCompatActivity {
     View.OnClickListener itemEditListener;
     View.OnClickListener itemDeleteListener;
 
-    ActivityResultLauncher<Intent> pickMedia;
+    ActivityResultLauncher<Intent> pickCustomBanner;
     ConfigureCustomShortcutDialog activeCsd = null;
 
     @SuppressLint("NotifyDataSetChanged")
@@ -64,7 +64,7 @@ public class ManageCustomShortcutsActivity extends AppCompatActivity {
 
         items = new ArrayList<>();
 
-        pickMedia = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), (result) -> {
+        pickCustomBanner = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), (result) -> {
             if (result.getResultCode() == Activity.RESULT_OK) {
                 var data = result.getData();
                 if (data != null) {
@@ -177,11 +177,11 @@ public class ManageCustomShortcutsActivity extends AppCompatActivity {
         ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(binding.ivManageCustomShortcutsWallpaper, false);
     }
 
-    public void callBannerImagePicker() {
+    public void callCustomBannerImagePicker() {
         Intent intentPickMedia = new Intent(Intent.ACTION_PICK);
         intentPickMedia.setType("image/*");
         try {
-            pickMedia.launch(intentPickMedia);
+            pickCustomBanner.launch(intentPickMedia);
         } catch (ActivityNotFoundException e) {
             Toast.makeText(this, getString(R.string.dialog_custom_item_error_no_picker), Toast.LENGTH_LONG).show();
         }

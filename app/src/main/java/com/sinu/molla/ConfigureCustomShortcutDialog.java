@@ -2,7 +2,6 @@ package com.sinu.molla;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -135,7 +134,13 @@ public class ConfigureCustomShortcutDialog {
             if (activity instanceof ManageCustomShortcutsActivity) {
                 // add custom banner
                 var mcsa = (ManageCustomShortcutsActivity)activity;
-                mcsa.runOnUiThread(mcsa::callBannerImagePicker);
+                mcsa.runOnUiThread(mcsa::callCustomBannerImagePicker);
+            } else if (activity instanceof MainActivity) {
+                var ma = (MainActivity)activity;
+                ma.runOnUiThread(ma::callCustomBannerImagePicker);
+            } else if (activity instanceof AllAppsActivity) {
+                var aaa = (AllAppsActivity)activity;
+                aaa.runOnUiThread(aaa::callCustomBannerImagePicker);
             }
         });
         dialogView.findViewById(R.id.iv_dialog_custom_item_banner_clear).setOnClickListener((v) -> {

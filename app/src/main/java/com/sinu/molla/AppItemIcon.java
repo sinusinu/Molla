@@ -40,25 +40,32 @@ public class AppItemIcon {
             Drawable appBanner;
             Drawable appIcon;
             AppItemIcon ret;
-            try {
-                appBanner = application.getPackageManager().getApplicationBanner(appItem.packageName);
-                if (appBanner == null) {
-                    appBanner = application.getPackageManager().getActivityBanner(appItem.intent);
+            // check custom banner first
+            File fCustomBanner = new File(new File(application.getFilesDir(), "custom_banners"), appItem.packageName + ".webp");
+            if (fCustomBanner.exists()) {
+                appBanner = Drawable.createFromPath(fCustomBanner.getAbsolutePath());
+                ret = new AppItemIcon(IconType.LEANBACK, appBanner);
+            } else {
+                try {
+                    appBanner = application.getPackageManager().getApplicationBanner(appItem.packageName);
                     if (appBanner == null) {
-                        appIcon = application.getPackageManager().getApplicationIcon(appItem.packageName);
-                        ret = new AppItemIcon(AppItemIcon.IconType.NORMAL, appIcon);
-                        application.cacheAppIcon(appItem.packageName, ret);
+                        appBanner = application.getPackageManager().getActivityBanner(appItem.intent);
+                        if (appBanner == null) {
+                            appIcon = application.getPackageManager().getApplicationIcon(appItem.packageName);
+                            ret = new AppItemIcon(AppItemIcon.IconType.NORMAL, appIcon);
+                            application.cacheAppIcon(appItem.packageName, ret);
+                        } else {
+                            ret = new AppItemIcon(AppItemIcon.IconType.LEANBACK, appBanner);
+                            application.cacheAppIcon(appItem.packageName, ret);
+                        }
                     } else {
                         ret = new AppItemIcon(AppItemIcon.IconType.LEANBACK, appBanner);
                         application.cacheAppIcon(appItem.packageName, ret);
                     }
-                } else {
-                    ret = new AppItemIcon(AppItemIcon.IconType.LEANBACK, appBanner);
+                } catch (PackageManager.NameNotFoundException e) {
+                    ret = new AppItemIcon(AppItemIcon.IconType.NORMAL, null);
                     application.cacheAppIcon(appItem.packageName, ret);
                 }
-            } catch (PackageManager.NameNotFoundException e) {
-                ret = new AppItemIcon(AppItemIcon.IconType.NORMAL, null);
-                application.cacheAppIcon(appItem.packageName, ret);
             }
             return ret;
         }

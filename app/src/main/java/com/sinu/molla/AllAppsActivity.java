@@ -4,6 +4,8 @@
 package com.sinu.molla;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -14,9 +16,12 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.provider.Settings;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -46,6 +51,9 @@ public class AllAppsActivity extends AppCompatActivity {
 
     int removalCheckTarget = -1;
 
+    ActivityResultLauncher<Intent> pickAppBanner;
+    ActivityResultLauncher<Intent> pickCustomBanner;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -61,6 +69,18 @@ public class AllAppsActivity extends AppCompatActivity {
             binding.ivAllBack.setBackgroundResource(R.drawable.focus_outline);
             binding.ivAllManageCustom.setBackgroundResource(R.drawable.focus_outline);
         }
+
+        items = new ArrayList<>();
+        LinearLayoutManager manager = new LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false);
+        adapter = new AppItemListAdapter(getApplicationContext(), this, items, (pref.getInt("simple_icon_bg", 0) == 1), (pref.getInt("use_focus_outline", 0) == 1));
+
+        adapter.setOnAppItemModifiedListener(() -> {
+            //noinspection Convert2MethodRef
+            updateList();
+        });
+
+        binding.rvAllAllapps.setLayoutManager(manager);
+        binding.rvAllAllapps.setAdapter(adapter);
 
         binding.ivAllBack.setOnClickListener((v) -> {
             finish();
@@ -79,6 +99,23 @@ public class AllAppsActivity extends AppCompatActivity {
         WindowInsetsControllerCompat windowInsetsController = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         windowInsetsController.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         windowInsetsController.setAppearanceLightStatusBars(false);
+
+        pickAppBanner = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), (result) -> {
+            if (result.getResultCode() == Activity.RESULT_OK) {
+                // something has changed
+                updateList();
+            }
+        });
+
+        pickCustomBanner = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), (result) -> {
+            if (result.getResultCode() == Activity.RESULT_OK) {
+                var data = result.getData();
+                if (data != null) {
+                    var uri = data.getData();
+                    if (adapter.activeCsd != null) adapter.activeCsd.setCustomBannerImage(uri);
+                }
+            }
+        });
 
         h = new Handler(getMainLooper());
 
@@ -128,29 +165,30 @@ public class AllAppsActivity extends AppCompatActivity {
 
         if (isListUpdateReserved) {
             isListUpdateReserved = false;
-            binding.rvAllAllapps.setVisibility(View.GONE);
-            binding.pbrAllLoading.setVisibility(View.VISIBLE);
-
-            new Thread(() -> {
-                AppItem.fetchAllAppsAsync(this, (items) -> {
-                    this.items = items;
-                    var customItems = ((MollaApplication) getApplication()).getCustomShortcutManager().getCustomShortcuts();
-                    this.items.addAll(customItems);
-                    Collections.sort(items, AppItem::compareByDisplayName);
-
-                    runOnUiThread(() -> {
-                        LinearLayoutManager manager = new LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false);
-                        adapter = new AppItemListAdapter(getApplicationContext(), this, items, (pref.getInt("simple_icon_bg", 0) == 1), (pref.getInt("use_focus_outline", 0) == 1));
-
-                        binding.rvAllAllapps.setLayoutManager(manager);
-                        binding.rvAllAllapps.setAdapter(adapter);
-
-                        binding.rvAllAllapps.setVisibility(View.VISIBLE);
-                        binding.pbrAllLoading.setVisibility(View.GONE);
-                    });
-                });
-            }).start();
+            updateList();
         }
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    private void updateList() {
+        binding.rvAllAllapps.setVisibility(View.GONE);
+        binding.pbrAllLoading.setVisibility(View.VISIBLE);
+
+        new Thread(() -> {
+            AppItem.fetchAllAppsAsync(this, (items) -> {
+                this.items.clear();
+                this.items.addAll(items);
+                var customItems = ((MollaApplication) getApplication()).getCustomShortcutManager().getCustomShortcuts();
+                this.items.addAll(customItems);
+                Collections.sort(this.items, AppItem::compareByDisplayName);
+
+                runOnUiThread(() -> {
+                    adapter.notifyDataSetChanged();
+                    binding.rvAllAllapps.setVisibility(View.VISIBLE);
+                    binding.pbrAllLoading.setVisibility(View.GONE);
+                });
+            });
+        }).start();
     }
 
     @SuppressWarnings("deprecation")
@@ -197,6 +235,23 @@ public class AllAppsActivity extends AppCompatActivity {
         if (packageRemoved) {
             items.remove(index);
             adapter.notifyDataSetChanged();
+        }
+    }
+
+    public void openAppBannerPicker(AppItem appItem) {
+        Intent intent = new Intent(this, BannerPickerActivity.class);
+        intent.putExtra(BannerPickerActivity.EXTRA_PACKAGE_NAME, appItem.packageName);
+        intent.putExtra(BannerPickerActivity.EXTRA_DISPLAY_NAME, appItem.displayName);
+        pickAppBanner.launch(intent);
+    }
+
+    public void callCustomBannerImagePicker() {
+        Intent intentPickMedia = new Intent(Intent.ACTION_PICK);
+        intentPickMedia.setType("image/*");
+        try {
+            pickCustomBanner.launch(intentPickMedia);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, getString(R.string.dialog_custom_item_error_no_picker), Toast.LENGTH_LONG).show();
         }
     }
 }

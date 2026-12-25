@@ -30,6 +30,10 @@ public class MollaApplication extends Application {
         return iconCache.get(key);
     }
 
+    public void invalidateCachedAppIcon(String key) {
+        iconCache.remove(key);
+    }
+
     public void cacheAppIcon(String key, AppItemIcon value) {
         iconCache.put(key, value);
     }

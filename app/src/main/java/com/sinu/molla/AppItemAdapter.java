@@ -8,8 +8,6 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
-import android.net.Uri;
-import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -38,9 +36,12 @@ public class AppItemAdapter extends RecyclerView.Adapter<AppItemAdapter.ViewHold
     private final Animation animScalePress;
 
     private Drawable drawableGeneric;
+    boolean simple;
+    boolean useFocusOutline;
 
     private OnAppItemFocusChangedListener focusChangedListener;
     private OnKioskUnlockRequestedListener kioskUnlockRequestedListener;
+    private OnAppItemModifiedListener appItemModifiedListener;
 
     private final boolean shouldAddEditButton;
 
@@ -48,7 +49,9 @@ public class AppItemAdapter extends RecyclerView.Adapter<AppItemAdapter.ViewHold
 
     public int selectedItem = -1;
 
-    public AppItemAdapter(Context context, Activity activity, RecyclerView.LayoutManager manager, ArrayList<AppItem> list, boolean shouldAddEditButton, boolean simple) {
+    public ConfigureCustomShortcutDialog activeCsd = null;
+
+    public AppItemAdapter(Context context, Activity activity, RecyclerView.LayoutManager manager, ArrayList<AppItem> list, boolean shouldAddEditButton, boolean simple, boolean useFocusOutline) {
         this.list = list;
         this.manager = manager;
         this.context = context;
@@ -59,6 +62,8 @@ public class AppItemAdapter extends RecyclerView.Adapter<AppItemAdapter.ViewHold
         animScaleUp.setFillAfter(true);
 
         drawableGeneric = ContextCompat.getDrawable(context, simple ? R.drawable.generic_simple : R.drawable.generic);
+        this.simple = simple;
+        this.useFocusOutline = useFocusOutline;
 
         this.shouldAddEditButton = shouldAddEditButton;
     }
@@ -159,11 +164,29 @@ public class AppItemAdapter extends RecyclerView.Adapter<AppItemAdapter.ViewHold
             ((TextView)(viewDetailsDialog.findViewById(R.id.tv_dialog_app_details_name))).setText(appItem.displayName);
             var ci = AppItemIcon.getAppItemIcon((MollaApplication)context, appItem, false);
             ((ImageView)(viewDetailsDialog.findViewById(R.id.iv_dialog_app_details_icon))).setImageDrawable(ci.drawable);
+            ((TextView)(viewDetailsDialog.findViewById(R.id.tv_dialog_app_details_edit))).setText(appItem.isCustomItem ? R.string.dialog_app_details_edit_custom_shortcut : R.string.dialog_app_details_edit_banner);
             viewDetailsDialog.findViewById(R.id.iv_dialog_app_details_close).setOnClickListener((v) -> {
                 ad.dismiss();
             });
             viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_open).setOnClickListener((v) -> {
                 AppItem.launch(activity, appItem);
+                ad.dismiss();
+            });
+            viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_edit).setOnClickListener((v) -> {
+                if (appItem.isCustomItem) {
+                    // edit custom shortcut
+                    activeCsd = new ConfigureCustomShortcutDialog(activity, simple, useFocusOutline, appItem, (newItem) -> {
+                        ((MollaApplication)activity.getApplication()).getCustomShortcutManager().replaceCustomShortcut(newItem);
+                        if (appItemModifiedListener != null) appItemModifiedListener.onAppItemModified();
+                    });
+                    activeCsd.show();
+                } else {
+                    // set banner override
+                    if (activity instanceof MainActivity) {
+                        var ma = (MainActivity)activity;
+                        ma.openAppBannerPicker(appItem);
+                    }
+                }
                 ad.dismiss();
             });
             viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_app_info).setOnClickListener((v) -> {
@@ -246,5 +269,13 @@ public class AppItemAdapter extends RecyclerView.Adapter<AppItemAdapter.ViewHold
 
     public void setOnKioskUnlockRequestedListener(OnKioskUnlockRequestedListener listener) {
         this.kioskUnlockRequestedListener = listener;
+    }
+
+    public interface OnAppItemModifiedListener {
+        void onAppItemModified();
+    }
+
+    public void setOnAppItemModifiedListener(OnAppItemModifiedListener listener) {
+        this.appItemModifiedListener = listener;
     }
 }

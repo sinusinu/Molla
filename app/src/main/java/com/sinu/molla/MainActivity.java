@@ -5,6 +5,7 @@ package com.sinu.molla;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
@@ -36,8 +37,9 @@ import android.view.animation.AnimationUtils;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -96,7 +98,10 @@ public class MainActivity extends AppCompatActivity {
 
     int removalCheckTarget = -1;
 
-    @SuppressLint("SetTextI18n")
+    ActivityResultLauncher<Intent> pickAppBanner;
+    ActivityResultLauncher<Intent> pickCustomBanner;
+
+    @SuppressLint({"SetTextI18n", "NotifyDataSetChanged"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -112,7 +117,7 @@ public class MainActivity extends AppCompatActivity {
         items = new ArrayList<>();
 
         HorizontallyFocusedLinearLayoutManager manager = new HorizontallyFocusedLinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false);
-        adapter = new AppItemAdapter(getApplicationContext(), this, manager, items, true, (pref.getInt("simple_icon_bg", 0) == 1));
+        adapter = new AppItemAdapter(getApplicationContext(), this, manager, items, true, (pref.getInt("simple_icon_bg", 0) == 1), useFocusOutline);
 
         adapter.setOnAppItemFocusChangedListener((i, n) -> {
             binding.tvMainFavName.setText(n);
@@ -204,6 +209,11 @@ public class MainActivity extends AppCompatActivity {
                     });
                 }
             }
+        });
+
+        adapter.setOnAppItemModifiedListener(() -> {
+            //noinspection Convert2MethodRef
+            updateFavList();
         });
 
         binding.rvMainFav.setLayoutManager(manager);
@@ -427,6 +437,23 @@ public class MainActivity extends AppCompatActivity {
                 h.postDelayed(rCountdownAutoLaunch, 1000);
             }
         };
+
+        pickAppBanner = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), (result) -> {
+            if (result.getResultCode() == Activity.RESULT_OK) {
+                // something has changed
+                updateFavList();
+            }
+        });
+
+        pickCustomBanner = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), (result) -> {
+            if (result.getResultCode() == Activity.RESULT_OK) {
+                var data = result.getData();
+                if (data != null) {
+                    var uri = data.getData();
+                    if (adapter.activeCsd != null) adapter.activeCsd.setCustomBannerImage(uri);
+                }
+            }
+        });
 
         h = new Handler(getMainLooper());
 
@@ -684,38 +711,10 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        String favAppsRaw = pref.getString("fav_apps", "");
-        ArrayList<String> favApps = new ArrayList<String>(Arrays.asList(favAppsRaw.split("\\?")));
-
         if (adapter != null) adapter.SetSimpleBackground(pref.getInt("simple_icon_bg", 0) == 1);
 
         if (isFavListUpdateReserved) {
-            binding.pbrMainLoading.setVisibility(View.VISIBLE);
-            binding.rvMainFav.setVisibility(View.GONE);
-            items.clear();
-            adapter.notifyDataSetChanged();
-            AppItem.fetchAllAppsAsync(this, (r) -> {
-                var csm = ((MollaApplication)getApplication()).getCustomShortcutManager();
-                items.clear();
-                for (var favApp : favApps) {
-                    if (favApp.startsWith("custom:")) {
-                        var matchingCustomItem = csm.findCustomShortcutById(favApp.substring(7));
-                        if (matchingCustomItem != null) items.add(matchingCustomItem);
-                    } else {
-                        for (var i : r) if (i.packageName.equals(favApp)) items.add(i);
-                    }
-                }
-
-                runOnUiThread(() -> {
-                    adapter.setKioskMode(kioskModeActive);
-                    adapter.notifyDataSetChanged();
-                    binding.pbrMainLoading.setVisibility(View.GONE);
-                    binding.rvMainFav.setVisibility(View.VISIBLE);
-                    binding.tvMainFavName.setVisibility(View.VISIBLE);
-                    binding.rvMainFav.scrollToPosition(0);
-                    binding.rvMainFav.requestFocus();
-                });
-            });
+            updateFavList();
             isFavListUpdateReserved = false;
         }
 
@@ -724,6 +723,38 @@ public class MainActivity extends AppCompatActivity {
         rUpdateStatus.run();
 
         isCloseable = (pref.getInt("closeable", 0) == 1);
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    private void updateFavList() {
+        String favAppsRaw = pref.getString("fav_apps", "");
+        ArrayList<String> favApps = new ArrayList<String>(Arrays.asList(favAppsRaw.split("\\?")));
+
+        binding.pbrMainLoading.setVisibility(View.VISIBLE);
+        binding.rvMainFav.setVisibility(View.GONE);
+        items.clear();
+        AppItem.fetchAllAppsAsync(this, (r) -> {
+            var csm = ((MollaApplication)getApplication()).getCustomShortcutManager();
+            items.clear();
+            for (var favApp : favApps) {
+                if (favApp.startsWith("custom:")) {
+                    var matchingCustomItem = csm.findCustomShortcutById(favApp.substring(7));
+                    if (matchingCustomItem != null) items.add(matchingCustomItem);
+                } else {
+                    for (var i : r) if (i.packageName.equals(favApp)) items.add(i);
+                }
+            }
+
+            runOnUiThread(() -> {
+                adapter.setKioskMode(kioskModeActive);
+                adapter.notifyDataSetChanged();
+                binding.pbrMainLoading.setVisibility(View.GONE);
+                binding.rvMainFav.setVisibility(View.VISIBLE);
+                binding.tvMainFavName.setVisibility(View.VISIBLE);
+                binding.rvMainFav.scrollToPosition(0);
+                binding.rvMainFav.requestFocus();
+            });
+        });
     }
 
     @SuppressLint("SetTextI18n")
@@ -806,6 +837,23 @@ public class MainActivity extends AppCompatActivity {
             // ...right?
             items.remove(index);
             adapter.notifyDataSetChanged();
+        }
+    }
+
+    public void openAppBannerPicker(AppItem appItem) {
+        Intent intent = new Intent(this, BannerPickerActivity.class);
+        intent.putExtra(BannerPickerActivity.EXTRA_PACKAGE_NAME, appItem.packageName);
+        intent.putExtra(BannerPickerActivity.EXTRA_DISPLAY_NAME, appItem.displayName);
+        pickAppBanner.launch(intent);
+    }
+
+    public void callCustomBannerImagePicker() {
+        Intent intentPickMedia = new Intent(Intent.ACTION_PICK);
+        intentPickMedia.setType("image/*");
+        try {
+            pickCustomBanner.launch(intentPickMedia);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, getString(R.string.dialog_custom_item_error_no_picker), Toast.LENGTH_LONG).show();
         }
     }
 }

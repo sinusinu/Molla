@@ -43,6 +43,21 @@ public class CustomShortcutManager {
         saveCustomShortcuts();
     }
 
+    public void replaceCustomShortcut(AppItem item) {
+        if (!item.isCustomItem) return;
+        int index = -1;
+        for (int i = 0; i < customShortcuts.size(); i++) {
+            if (item.customItemIdentifier.equals(customShortcuts.get(i).customItemIdentifier)) {
+                index = i;
+                break;
+            }
+        }
+        if (index == -1) return;
+        customShortcuts.remove(index);
+        customShortcuts.add(index, item);
+        saveCustomShortcuts();
+    }
+
     public void removeCustomShortcutAt(int index) {
         customShortcuts.remove(index);
         saveCustomShortcuts();

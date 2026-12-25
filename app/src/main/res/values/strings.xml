@@ -159,8 +159,15 @@
     <string name="dialog_app_details_name_placeholder" translatable="false">App Name</string>
     <string name="dialog_app_details_icon">App Icon</string>
     <string name="dialog_app_details_open">Open</string>
+    <string name="dialog_app_details_edit_banner">Set Banner</string>
+    <string name="dialog_app_details_edit_custom_shortcut">Edit</string>
     <string name="dialog_app_details_app_info">App Info</string>
     <string name="dialog_app_details_uninstall">Uninstall</string>
+
+    <string name="dialog_banner_picker_title">Custom Banner for %s</string>
+    <string name="dialog_banner_picker_from_image">Select Image</string>
+    <string name="dialog_banner_picker_unset">Unset</string>
+    <string name="dialog_banner_picker_error_invalid_banner">Failed to load image!</string>
 
     <string name="common_ok">OK</string>
     <string name="common_cancel">Cancel</string>
