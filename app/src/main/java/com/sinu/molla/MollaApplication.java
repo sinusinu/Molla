@@ -16,7 +16,7 @@ public class MollaApplication extends Application {
     public void onCreate() {
         super.onCreate();
 
-        wallpaperCache = new WallpaperCache(getApplicationContext());
+        wallpaperCache = new WallpaperCache();
         iconCache = new HashMap<>();
         customShortcutManager = new CustomShortcutManager(this);
     }

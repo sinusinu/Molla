@@ -718,7 +718,7 @@ public class MainActivity extends AppCompatActivity {
             isFavListUpdateReserved = false;
         }
 
-        ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(binding.ivMainWallpaper, false);
+        ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(this, binding.ivMainWallpaper, false);
 
         rUpdateStatus.run();
 

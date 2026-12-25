@@ -59,7 +59,7 @@ public class BannerPickerActivity extends AppCompatActivity {
                                     .asBitmap()
                                     .load(uri)
                                     .override(512, 512)
-                                    .downsample(DownsampleStrategy.AT_MOST)
+                                    .downsample(DownsampleStrategy.CENTER_OUTSIDE)
                                     .submit();
 
                             Bitmap banner = bannerTarget.get();

@@ -18,6 +18,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,6 +42,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.SimpleItemAnimator;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy;
+import com.bumptech.glide.request.FutureTarget;
 import com.sinu.molla.databinding.ActivitySettingsBinding;
 
 import java.io.File;
@@ -460,7 +464,7 @@ public class SettingsActivity extends AppCompatActivity {
                     wpFileJ.delete();
                 }
 
-                ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(binding.ivSettingsWallpaper, true);
+                ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(this, binding.ivSettingsWallpaper, true);
             }
         });
 
@@ -491,68 +495,63 @@ public class SettingsActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == PICK_WALLPAPER && resultCode == RESULT_OK) {
-            try {
-                if (data == null) {
-                    Toast.makeText(this, R.string.settings_error_wallpaper_image_read_fail, Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                final Uri imageUri = data.getData();
-                if (imageUri == null) {
-                    Toast.makeText(this, R.string.settings_error_wallpaper_image_read_fail, Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                final InputStream imageStream = getContentResolver().openInputStream(imageUri);
-                if (imageStream == null) {
-                    Toast.makeText(this, R.string.settings_error_wallpaper_image_read_fail, Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                Bitmap selectedImage = BitmapFactory.decodeStream(imageStream);
-                if (selectedImage == null) {
-                    Toast.makeText(this, R.string.settings_error_wallpaper_image_read_fail, Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                // downscale the bitmap if it's larger than screen size
-                DisplayMetrics displayMetrics = new DisplayMetrics();
-                getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
-                int screenWidth = displayMetrics.widthPixels;
-                int screenHeight = displayMetrics.heightPixels;
-                if (selectedImage.getWidth() > selectedImage.getHeight()) {
-                    if (selectedImage.getWidth() > screenWidth) {
-                        Bitmap o = selectedImage;
-                        selectedImage = Bitmap.createScaledBitmap(o, screenWidth, screenWidth * o.getHeight() / o.getWidth(), true);
-                        o.recycle();
-                    }
-                } else {
-                    if (selectedImage.getHeight() > screenHeight) {
-                        Bitmap o = selectedImage;
-                        selectedImage = Bitmap.createScaledBitmap(o, screenHeight * o.getWidth() / o.getHeight(), screenHeight, true);
-                        o.recycle();
-                    }
-                }
-
-                try (FileOutputStream fos = new FileOutputStream(new File(getFilesDir(), "wallpaper.webp"))) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        selectedImage.compress(Bitmap.CompressFormat.WEBP_LOSSY, 90, fos);
-                    } else {
-                        //noinspection deprecation
-                        selectedImage.compress(Bitmap.CompressFormat.WEBP, 90, fos);
-                    }
-                } catch (IOException e) {
-                    //e.printStackTrace();
-                    Toast.makeText(this, "Failed to set wallpaper", Toast.LENGTH_LONG).show();
-                    // Delete the file in case of it being corrupted, deletion result isn't important
-                    // noinspection ResultOfMethodCallIgnored
-                    new File(getFilesDir(), "wallpaper.webp").delete();
-                }
-
-                ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(binding.ivSettingsWallpaper, true);
-
-                selectedImage.recycle();
-            } catch (FileNotFoundException e) {
-                //e.printStackTrace();
-                Toast.makeText(this, "Failed to set wallpaper", Toast.LENGTH_LONG).show();
+            if (data == null) {
+                Toast.makeText(this, R.string.settings_error_wallpaper_image_read_fail, Toast.LENGTH_SHORT).show();
+                return;
             }
+            final Uri imageUri = data.getData();
+            if (imageUri == null) {
+                Toast.makeText(this, R.string.settings_error_wallpaper_image_read_fail, Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // downscale the bitmap close to the screen size
+            DisplayMetrics displayMetrics = new DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
+            int screenWidth = displayMetrics.widthPixels;
+            int screenHeight = displayMetrics.heightPixels;
+            int targetSize = Math.max(screenWidth, screenHeight);
+            Log.d("Molla", "targetSize = " + targetSize);
+
+            new Thread(() -> {
+                try {
+                    FutureTarget<Bitmap> imageTarget = Glide.with(this)
+                            .asBitmap()
+                            .load(imageUri)
+                            .override(targetSize)
+                            .downsample(DownsampleStrategy.CENTER_OUTSIDE)
+                            .submit();
+
+                    Bitmap selectedImage = imageTarget.get();
+
+                    try (FileOutputStream fos = new FileOutputStream(new File(getFilesDir(), "wallpaper.webp"))) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            selectedImage.compress(Bitmap.CompressFormat.WEBP_LOSSY, 90, fos);
+                        } else {
+                            //noinspection deprecation
+                            selectedImage.compress(Bitmap.CompressFormat.WEBP, 90, fos);
+                        }
+                    } catch (IOException e) {
+                        //e.printStackTrace();
+                        Toast.makeText(this, "Failed to set wallpaper", Toast.LENGTH_LONG).show();
+                        // Delete the file in case of it being corrupted, deletion result isn't important
+                        // noinspection ResultOfMethodCallIgnored
+                        new File(getFilesDir(), "wallpaper.webp").delete();
+                    }
+
+                    Glide.with(this).clear(imageTarget);
+
+                    runOnUiThread(() -> {
+                        ((MollaApplication) getApplication()).getWallpaperCache().setWallpaperOnImageView(this, binding.ivSettingsWallpaper, true);
+                    });
+                } catch (Exception e) {
+                    Log.e("Molla", "Failed to set wallpaper!");
+                    Log.e("Molla", e.toString());
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, "Failed to set wallpaper", Toast.LENGTH_LONG).show();
+                    });
+                }
+            }).start();
         }
     }
 
@@ -587,6 +586,6 @@ public class SettingsActivity extends AppCompatActivity {
         else if ("portrait".equals(orient)) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
         else setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
 
-        ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(binding.ivSettingsWallpaper, false);
+        ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(this, binding.ivSettingsWallpaper, false);
     }
 }

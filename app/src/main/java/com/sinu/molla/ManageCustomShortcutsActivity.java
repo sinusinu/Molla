@@ -174,7 +174,7 @@ public class ManageCustomShortcutsActivity extends AppCompatActivity {
         else if ("portrait".equals(orient)) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
         else setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
 
-        ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(binding.ivManageCustomShortcutsWallpaper, false);
+        ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(this, binding.ivManageCustomShortcutsWallpaper, false);
     }
 
     public void callCustomBannerImagePicker() {

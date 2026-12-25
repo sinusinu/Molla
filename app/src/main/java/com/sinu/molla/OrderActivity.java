@@ -156,7 +156,7 @@ public class OrderActivity extends AppCompatActivity {
         else setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
 
         if (adapter != null) adapter.SetSimpleBackground(pref.getInt("simple_icon_bg", 0) == 1);
-        ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(binding.ivOrdWallpaper, false);
+        ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(this, binding.ivOrdWallpaper, false);
     }
 
     private void updatePref() {

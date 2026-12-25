@@ -161,7 +161,7 @@ public class AllAppsActivity extends AppCompatActivity {
         else if ("portrait".equals(orient)) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
         else setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
 
-        ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(binding.ivAllWallpaper, false);
+        ((MollaApplication)getApplication()).getWallpaperCache().setWallpaperOnImageView(this, binding.ivAllWallpaper, false);
 
         if (isListUpdateReserved) {
             isListUpdateReserved = false;

@@ -2,12 +2,14 @@ package com.sinu.molla;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.text.InputType;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
@@ -22,6 +24,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.SimpleItemAnimator;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy;
+import com.bumptech.glide.request.FutureTarget;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -29,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
 
 public class ConfigureCustomShortcutDialog {
     Activity activity;
@@ -344,30 +351,39 @@ public class ConfigureCustomShortcutDialog {
 
     /** @noinspection ResultOfMethodCallIgnored*/
     public void setCustomBannerImage(Uri uri) {
-        Bitmap bitmap = null;
-        try (InputStream input = activity.getContentResolver().openInputStream(uri)) {
-            bitmap = BitmapFactory.decodeStream(input);
-        } catch (Exception e) {
-            Toast.makeText(activity, R.string.dialog_custom_item_error_invalid_banner, Toast.LENGTH_SHORT).show();
-            return;
-        }
+        new Thread(() -> {
+            try {
+                FutureTarget<Bitmap> bannerTarget = Glide.with((Context)activity)
+                        .asBitmap()
+                        .load(uri)
+                        .override(512, 512)
+                        .downsample(DownsampleStrategy.CENTER_OUTSIDE)
+                        .submit();
 
-        File copyFile = new File(activity.getFilesDir(), uuid + ".temp.webp");
-        try (FileOutputStream fos = new FileOutputStream(copyFile)) {
-            bitmap.compress(Bitmap.CompressFormat.WEBP, 90, fos);
-        } catch (Exception e) {
-            Toast.makeText(activity, R.string.dialog_custom_item_error_invalid_banner, Toast.LENGTH_SHORT).show();
-            copyFile.delete();
-            return;
-        }
-        bitmap.recycle();
-        bitmap = null;
+                Bitmap bitmap = bannerTarget.get();
 
-        activity.runOnUiThread(() -> {
-            customBanner = Drawable.createFromPath(copyFile.getAbsolutePath());
-            ((ImageView)dialogView.findViewById(R.id.iv_dialog_custom_item_banner)).setImageDrawable(customBanner);
-            ((ImageView)dialogView.findViewById(R.id.iv_dialog_custom_item_icon)).setImageDrawable(null);
-        });
+                File copyFile = new File(activity.getFilesDir(), uuid + ".temp.webp");
+                try (FileOutputStream fos = new FileOutputStream(copyFile)) {
+                    //noinspection deprecation
+                    bitmap.compress(Bitmap.CompressFormat.WEBP, 90, fos);
+                } catch (Exception e) {
+                    Toast.makeText(activity, R.string.dialog_custom_item_error_invalid_banner, Toast.LENGTH_SHORT).show();
+                    copyFile.delete();
+                    return;
+                }
+
+                Glide.with((Context)activity).clear(bannerTarget);
+
+                activity.runOnUiThread(() -> {
+                    customBanner = Drawable.createFromPath(copyFile.getAbsolutePath());
+                    ((ImageView)dialogView.findViewById(R.id.iv_dialog_custom_item_banner)).setImageDrawable(customBanner);
+                    ((ImageView)dialogView.findViewById(R.id.iv_dialog_custom_item_icon)).setImageDrawable(null);
+                });
+            } catch (Exception e) {
+                Log.w("Molla", "Failed to load custom banner image!");
+                Log.w("Molla", e.toString());
+            }
+        }).start();
     }
 
     public interface AppItemCustomizationFinishedListener {
