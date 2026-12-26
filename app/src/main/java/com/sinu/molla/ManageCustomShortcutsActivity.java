@@ -5,6 +5,7 @@ package com.sinu.molla;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -92,11 +93,18 @@ public class ManageCustomShortcutsActivity extends AppCompatActivity {
         };
         itemDeleteListener = (v) -> {
             var i = manager.getPosition(v);
-            File bannerFile = new File(getFilesDir(), items.get(i).customItemIdentifier + ".webp");
-            //noinspection ResultOfMethodCallIgnored
-            bannerFile.delete();
-            ((MollaApplication)getApplication()).getCustomShortcutManager().removeCustomShortcutAt(i);
-            rUpdateCustomShortcuts.run();
+            AlertDialog adConfirmDelete = new AlertDialog.Builder(this)
+                    .setMessage(String.format(getString(R.string.manage_custom_shortcuts_delete_confirm), items.get(i).customItemDisplayName != null ? items.get(i).customItemDisplayName : items.get(i).displayName))
+                    .setPositiveButton(R.string.common_yes, (d, ii) -> {
+                        File bannerFile = new File(getFilesDir(), items.get(i).customItemIdentifier + ".webp");
+                        //noinspection ResultOfMethodCallIgnored
+                        bannerFile.delete();
+                        ((MollaApplication)getApplication()).getCustomShortcutManager().removeCustomShortcutAt(i);
+                        rUpdateCustomShortcuts.run();
+                    })
+                    .setNegativeButton(R.string.common_no, null)
+                    .create();
+            adConfirmDelete.show();
         };
 
         rUpdateCustomShortcuts = () -> {

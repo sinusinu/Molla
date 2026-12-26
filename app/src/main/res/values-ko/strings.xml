@@ -28,6 +28,7 @@
     <string name="manage_custom_shortcuts_add">추가</string>
     <string name="manage_custom_shortcuts_edit">편집</string>
     <string name="manage_custom_shortcuts_delete">삭제</string>
+    <string name="manage_custom_shortcuts_delete_confirm">\'%s\' 커스텀 바로가기를 삭제할까요?</string>
 
     <string name="settings_title">설정</string>
     <string name="settings_category_appearance">모양</string>

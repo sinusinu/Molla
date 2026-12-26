@@ -29,6 +29,7 @@
     <string name="manage_custom_shortcuts_add">Add</string>
     <string name="manage_custom_shortcuts_edit">Edit</string>
     <string name="manage_custom_shortcuts_delete">Delete</string>
+    <string name="manage_custom_shortcuts_delete_confirm">Delete Custom Shortcut \'%s\'?</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_category_appearance">Appearance</string>
