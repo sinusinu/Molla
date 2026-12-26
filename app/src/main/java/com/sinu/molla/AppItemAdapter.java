@@ -165,6 +165,7 @@ public class AppItemAdapter extends RecyclerView.Adapter<AppItemAdapter.ViewHold
 
             ((TextView)(viewDetailsDialog.findViewById(R.id.tv_dialog_app_details_name))).setText(appItem.customItemDisplayName != null ? appItem.customItemDisplayName : appItem.displayName);
             var ci = AppItemIcon.getAppItemIcon((MollaApplication)context, appItem, false);
+            viewDetailsDialog.findViewById(R.id.tv_dialog_app_details_custom_shortcut_indicator).setVisibility(appItem.isCustomItem ? View.VISIBLE : View.GONE);
             ((ImageView)(viewDetailsDialog.findViewById(R.id.iv_dialog_app_details_icon))).setImageDrawable(ci.drawable);
             ((TextView)(viewDetailsDialog.findViewById(R.id.tv_dialog_app_details_edit))).setText(appItem.isCustomItem ? R.string.dialog_app_details_edit_custom_shortcut : R.string.dialog_app_details_edit_banner);
             viewDetailsDialog.findViewById(R.id.iv_dialog_app_details_close).setOnClickListener((v) -> {
