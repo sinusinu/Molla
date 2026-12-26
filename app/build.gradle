@@ -59,6 +59,6 @@ dependencies {
     implementation 'com.intuit.sdp:sdp-android:1.1.1'
     implementation 'com.intuit.ssp:ssp-android:1.1.1'
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
-    implementation 'androidx.activity:activity:1.13.0'
-    implementation 'com.github.bumptech.glide:glide:5.0.9'
+    implementation 'androidx.activity:activity:1.13.1'
+    implementation 'com.github.bumptech.glide:glide:5.0.10'
 }
