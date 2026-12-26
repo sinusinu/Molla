@@ -24,6 +24,7 @@ import androidx.cardview.widget.CardView;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.io.File;
 import java.util.ArrayList;
 
 public class AppItemAdapter extends RecyclerView.Adapter<AppItemAdapter.ViewHolder> {
@@ -198,14 +199,33 @@ public class AppItemAdapter extends RecyclerView.Adapter<AppItemAdapter.ViewHold
                 if (activity instanceof MainActivity) ((MainActivity)activity).showAppInfo(appItemIndex);
                 ad.dismiss();
             });
-            if (isNotUninstallable) {
-                viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setVisibility(View.GONE);
-            } else {
+            if (appItem.isCustomItem) {
                 viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setVisibility(View.VISIBLE);
                 viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setOnClickListener((v) -> {
-                    if (activity instanceof MainActivity) ((MainActivity)activity).askAppUninstall(appItemIndex);
-                    ad.dismiss();
+                    AlertDialog adConfirmDelete = new AlertDialog.Builder(activity)
+                            .setMessage(String.format(context.getString(R.string.manage_custom_shortcuts_delete_confirm), appItem.customItemDisplayName != null ? appItem.customItemDisplayName : appItem.displayName))
+                            .setPositiveButton(R.string.common_yes, (d, ii) -> {
+                                File bannerFile = new File(context.getFilesDir(), appItem.customItemIdentifier + ".webp");
+                                //noinspection ResultOfMethodCallIgnored
+                                bannerFile.delete();
+                                ((MollaApplication)activity.getApplication()).getCustomShortcutManager().removeCustomShortcut(appItem);
+                                ad.dismiss();
+                                if (appItemModifiedListener != null) appItemModifiedListener.onAppItemModified();
+                            })
+                            .setNegativeButton(R.string.common_no, null)
+                            .create();
+                    adConfirmDelete.show();
                 });
+            } else {
+                if (isNotUninstallable) {
+                    viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setVisibility(View.GONE);
+                } else {
+                    viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setVisibility(View.VISIBLE);
+                    viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setOnClickListener((v) -> {
+                        if (activity instanceof MainActivity) ((MainActivity)activity).askAppUninstall(appItemIndex);
+                        ad.dismiss();
+                    });
+                }
             }
 
             ad.show();
