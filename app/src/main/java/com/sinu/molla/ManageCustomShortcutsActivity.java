@@ -80,6 +80,10 @@ public class ManageCustomShortcutsActivity extends AppCompatActivity {
         itemEditListener = (v) -> {
             var i = manager.getPosition(v);
             var item = items.get(i);
+            if (item.customItemPSPackageName != null) {
+                Toast.makeText(this, R.string.dialog_custom_item_error_cannot_edit_pinned_shortcut, Toast.LENGTH_SHORT).show();
+                return;
+            }
             activeCsd = new ConfigureCustomShortcutDialog(this, simple, useFocusOutline, item, (newItem) -> {
                 ((MollaApplication)getApplication()).getCustomShortcutManager().replaceCustomShortcutAt(i, newItem);
                 rUpdateCustomShortcuts.run();

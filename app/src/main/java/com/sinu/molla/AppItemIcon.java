@@ -28,7 +28,8 @@ public class AppItemIcon {
             File customBanner = new File(application.getFilesDir(), appItem.customItemIdentifier + ".webp");
             if (customBanner.exists()) {
                 var customBannerDrawable = Drawable.createFromPath(customBanner.getAbsolutePath());
-                return new AppItemIcon(IconType.LEANBACK, customBannerDrawable);
+                // treat image as icon if pinned shortcut, banner if not
+                return new AppItemIcon(appItem.customItemPSPackageName != null ? IconType.NORMAL : IconType.LEANBACK, customBannerDrawable);
             }
         }
 

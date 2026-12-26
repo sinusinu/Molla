@@ -266,7 +266,10 @@ public class ConfigureCustomShortcutDialog {
                             targetApp.packageName,
                             targetApp.activityName,
                             customActivity,
-                            customIntentExtras
+                            customIntentExtras,
+                            null,
+                            null,
+                            -1L
                     );
                     finishedListener.onAppItemCustomizationFinished(newItem);
                 })

@@ -76,6 +76,15 @@
             android:launchMode="singleTask"
             android:theme="@style/Theme.Molla.Dialog" />
         <activity
+            android:name=".PinShortcutActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Molla.Dialog">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT"/>
+            </intent-filter>
+        </activity>
+        <activity
             android:name=".MainActivity"
             android:clearTaskOnLaunch="true"
             android:exported="true"

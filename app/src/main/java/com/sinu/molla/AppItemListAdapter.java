@@ -14,6 +14,7 @@ import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -112,6 +113,10 @@ public class AppItemListAdapter extends RecyclerView.Adapter<AppItemListAdapter.
             viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_edit).setOnClickListener((v) -> {
                 if (appItem.isCustomItem) {
                     // edit custom shortcut
+                    if (appItem.customItemPSPackageName != null) {
+                        Toast.makeText(context, R.string.dialog_custom_item_error_cannot_edit_pinned_shortcut, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     activeCsd = new ConfigureCustomShortcutDialog(activity, simple, useFocusOutline, appItem, (newItem) -> {
                         ((MollaApplication)activity.getApplication()).getCustomShortcutManager().replaceCustomShortcut(newItem);
                         if (appItemModifiedListener != null) appItemModifiedListener.onAppItemModified();

@@ -7,8 +7,13 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.pm.ShortcutInfo;
+import android.os.Build;
+import android.os.UserHandle;
+import android.os.UserManager;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
@@ -17,6 +22,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -32,10 +38,15 @@ public class AppItem {
 
     // for custom items (null on standard items)
     public boolean isCustomItem = false;
+    // manually added
     public String customItemIdentifier;
     public String customItemDisplayName;
     public String customItemActivityName;
     public ArrayList<AppItemCustomIntentExtra> customItemIntentExtras;
+    // pinned shortcut
+    public String customItemPSPackageName;
+    public String customItemPSId;
+    public long customItemPSUserSerial;
 
     private AppItem(String packageName, String activityName, String displayName, Intent intent) {
         this.packageName = packageName;
@@ -54,8 +65,11 @@ public class AppItem {
      * @param identifier must be null when creating new custom AppItem, must be set when restoring previously created AppItem.
      * @param targetPackage only used for setting a fallback icon, not used for launching.
      * @param targetActivity must be a full class path (e.g., <code>com.sinu.molla.MainActivity</code>)
+     * @param psPackageName must be null if AppItem is not a pinned shortcut.
+     * @param psId must be null if AppItem is not a pinned shortcut.
+     * @param psUserSerial must be -1 if AppItem is not a pinned shortcut.
      */
-    public AppItem(String identifier, String appName, String displayName, String targetPackage, String appActivity, String targetActivity, ArrayList<AppItemCustomIntentExtra> intentExtras) {
+    public AppItem(String identifier, String appName, String displayName, String targetPackage, String appActivity, String targetActivity, ArrayList<AppItemCustomIntentExtra> intentExtras, String psPackageName, String psId, long psUserSerial) {
         packageName = targetPackage;
         activityName = appActivity;
         this.displayName = appName;
@@ -65,6 +79,10 @@ public class AppItem {
         customItemDisplayName = (displayName != null ? displayName : appName);
         customItemActivityName = (targetActivity != null ? targetActivity : appActivity);
         customItemIntentExtras = (intentExtras == null ? new ArrayList<>() : intentExtras);
+
+        customItemPSPackageName = psPackageName;
+        customItemPSId = psId;
+        customItemPSUserSerial = psUserSerial;
 
         intent = new Intent();
         intent.setClassName(packageName, customItemActivityName);
@@ -100,23 +118,52 @@ public class AppItem {
 
     public static void launch(Activity activity, AppItem appItem) {
         if (appItem.isCustomItem) {
-            Intent i = new Intent();
-            i.setClassName(appItem.packageName, appItem.customItemActivityName);
-            i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-            for (var extra : appItem.customItemIntentExtras) {
-                var extraType = extra.getValueType();
-                if (extraType == String.class) i.putExtra(extra.getName(), extra.getValueAsString());
-                else if (extraType == Integer.class) i.putExtra(extra.getName(), (int)extra.getValueAs(Integer.class));
-                else if (extraType == Long.class) i.putExtra(extra.getName(), (long)extra.getValueAs(Long.class));
-                else if (extraType == Float.class) i.putExtra(extra.getName(), (float)extra.getValueAs(Float.class));
-                else if (extraType == Double.class) i.putExtra(extra.getName(), (double)extra.getValueAs(Double.class));
-                else if (extraType == Boolean.class) i.putExtra(extra.getName(), (boolean)extra.getValueAs(Boolean.class));
-            }
-            try {
-                activity.startActivity(i);
-            } catch (Exception ignored) {
-                //ignored.printStackTrace();
-                Toast.makeText(activity, R.string.common_error_app_launch_failed, Toast.LENGTH_SHORT).show();
+            if (appItem.customItemPSPackageName != null) {
+                // pinned shortcut
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+                    UserManager userManager = activity.getSystemService(UserManager.class);
+                    LauncherApps launcherApps = activity.getSystemService(LauncherApps.class);
+                    if (userManager == null || launcherApps == null) return;
+                    UserHandle userHandle = userManager.getUserForSerialNumber(appItem.customItemPSUserSerial);
+                    if (userHandle == null) return;
+                    LauncherApps.ShortcutQuery query = null;
+                    query = new LauncherApps.ShortcutQuery();
+                    query.setPackage(appItem.customItemPSPackageName);
+                    query.setShortcutIds(Collections.singletonList(appItem.customItemPSId));
+                    query.setQueryFlags(
+                            LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED |
+                            LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST |
+                            LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC
+                    );
+                    List<ShortcutInfo> matches = launcherApps.getShortcuts(query, userHandle);
+                    if (matches == null || matches.isEmpty()) return;
+                    ShortcutInfo resolvedShortcut = matches.get(0);
+                    if (resolvedShortcut == null || !resolvedShortcut.isEnabled()) {
+                        Toast.makeText(activity, R.string.pin_shortcut_disabled, Toast.LENGTH_SHORT).show();
+                    } else {
+                        launcherApps.startShortcut(resolvedShortcut, null, null);
+                    }
+                }
+            } else {
+                // manually created custom shortcut
+                Intent i = new Intent();
+                i.setClassName(appItem.packageName, appItem.customItemActivityName);
+                i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                for (var extra : appItem.customItemIntentExtras) {
+                    var extraType = extra.getValueType();
+                    if (extraType == String.class) i.putExtra(extra.getName(), extra.getValueAsString());
+                    else if (extraType == Integer.class) i.putExtra(extra.getName(), (int) extra.getValueAs(Integer.class));
+                    else if (extraType == Long.class) i.putExtra(extra.getName(), (long) extra.getValueAs(Long.class));
+                    else if (extraType == Float.class) i.putExtra(extra.getName(), (float) extra.getValueAs(Float.class));
+                    else if (extraType == Double.class) i.putExtra(extra.getName(), (double) extra.getValueAs(Double.class));
+                    else if (extraType == Boolean.class) i.putExtra(extra.getName(), (boolean) extra.getValueAs(Boolean.class));
+                }
+                try {
+                    activity.startActivity(i);
+                } catch (Exception ignored) {
+                    //ignored.printStackTrace();
+                    Toast.makeText(activity, R.string.common_error_app_launch_failed, Toast.LENGTH_SHORT).show();
+                }
             }
         } else {
             if (appItem.intent != null) {
@@ -256,6 +303,9 @@ public class AppItem {
         j.put("package", item.packageName);
         j.put("app_activity", item.activityName);
         j.put("activity", item.customItemActivityName);
+        j.put("ps_package_name", item.customItemPSPackageName);
+        j.put("ps_id", item.customItemPSId);
+        j.put("ps_user_serial", item.customItemPSUserSerial);
         JSONObject extras = new JSONObject();
         for (int i = 0; i < item.customItemIntentExtras.size(); i++) {
             var extra = item.customItemIntentExtras.get(i);
@@ -302,6 +352,9 @@ public class AppItem {
         var targetPackage = j.getString("package");
         var appActivity = j.getString("app_activity");
         var targetActivity = j.getString("activity");
+        var psPackageName = j.has("ps_package_name") ? j.getString("ps_package_name") : null;
+        var psId = j.has("ps_id") ? j.getString("ps_id") : null;
+        var psUserSerial = j.has("ps_user_serial") ? j.getLong("ps_user_serial") : -1L;
         var ext = j.getJSONObject("extras");
         ArrayList<AppItemCustomIntentExtra> extras = new ArrayList<>();
         for (Iterator<String> it = ext.keys(); it.hasNext(); ) {
@@ -329,6 +382,6 @@ public class AppItem {
                     break;
             }
         }
-        return new AppItem(id, appName, displayName, targetPackage, appActivity, targetActivity, extras);
+        return new AppItem(id, appName, displayName, targetPackage, appActivity, targetActivity, extras, psPackageName, psId, psUserSerial);
     }
 }

@@ -88,6 +88,9 @@
     <string name="settings_error_settings_security_error">Failed to open this settings screen!</string>
     <string name="settings_error_wallpaper_no_permission">Failed to open image picker!</string>
 
+    <string name="pin_shortcut_added">Custom Shortcut created</string>
+    <string name="pin_shortcut_disabled">This shortcut is not available!</string>
+
     <string name="dialog_customize_indicators_title">Customize Indicators</string>
     <string name="dialog_customize_indicators_subtitle">Selected indicators will show up on main screen.</string>
     <string name="dialog_customize_indicators_toggle_bt">Bluetooth</string>
@@ -145,6 +148,7 @@
     <string name="dialog_custom_item_error_app_not_set">App must be set!</string>
     <string name="dialog_custom_item_error_invalid_extra_value">Value is invalid!</string>
     <string name="dialog_custom_item_error_no_picker">You need an Image viewer app to perform this action!</string>
+    <string name="dialog_custom_item_error_cannot_edit_pinned_shortcut">This shortcut cannot be edited!</string>
 
     <string name="dialog_kiosk_pin_title">Enter PIN (up to 6 digits)</string>
     <string name="dialog_kiosk_pin_title_repeat">Repeat PIN</string>
