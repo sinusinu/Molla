@@ -162,7 +162,7 @@ public class AppItemAdapter extends RecyclerView.Adapter<AppItemAdapter.ViewHold
 
             boolean isNotUninstallable = UninstallabilityChecker.checkUninstallability(context, appItem.packageName) == UninstallabilityChecker.UNINSTALLABILITY_NOT_UNINSTALLABLE;
 
-            ((TextView)(viewDetailsDialog.findViewById(R.id.tv_dialog_app_details_name))).setText(appItem.displayName);
+            ((TextView)(viewDetailsDialog.findViewById(R.id.tv_dialog_app_details_name))).setText(appItem.customItemDisplayName != null ? appItem.customItemDisplayName : appItem.displayName);
             var ci = AppItemIcon.getAppItemIcon((MollaApplication)context, appItem, false);
             ((ImageView)(viewDetailsDialog.findViewById(R.id.iv_dialog_app_details_icon))).setImageDrawable(ci.drawable);
             ((TextView)(viewDetailsDialog.findViewById(R.id.tv_dialog_app_details_edit))).setText(appItem.isCustomItem ? R.string.dialog_app_details_edit_custom_shortcut : R.string.dialog_app_details_edit_banner);
