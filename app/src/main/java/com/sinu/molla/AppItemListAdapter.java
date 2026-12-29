@@ -156,9 +156,11 @@ public class AppItemListAdapter extends RecyclerView.Adapter<AppItemListAdapter.
                 });
             } else {
                 if (isNotUninstallable) {
-                    viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setVisibility(View.GONE);
+                    viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setAlpha(0.3f);
+                    viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setEnabled(false);
                 } else {
-                    viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setVisibility(View.VISIBLE);
+                    viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setAlpha(1f);
+                    viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setEnabled(true);
                     viewDetailsDialog.findViewById(R.id.ll_dialog_app_details_uninstall).setOnClickListener((v) -> {
                         if (activity instanceof AllAppsActivity)
                             ((AllAppsActivity) activity).askAppUninstall(position);
